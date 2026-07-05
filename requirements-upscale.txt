@@ -1,0 +1,11 @@
+# Optional dependencies for AI image upscaling (preflight/upscale.py).
+# These are heavy (PyTorch + model weights). Install only if you want the
+# Real-ESRGAN backend; the validation tool does not need them.
+#
+#   pip install -r requirements-upscale.txt
+#
+torch>=2.1
+torchvision>=0.16
+spandrel>=0.3
+Pillow>=10.0
+numpy>=1.24

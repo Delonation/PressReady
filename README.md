@@ -35,11 +35,13 @@ pdf-preflight/
 ├── preflight/              # Analysis engine (no Flask dependency)
 │   ├── __init__.py         # exposes run_full_analysis()
 │   ├── analysis.py         # low-level PDF inspection helpers
-│   └── report.py           # combines checks into the flag report
+│   ├── report.py           # combines checks into the flag report
+│   └── upscale.py          # AI image super-resolution (optional deps)
 ├── templates/              # index (upload) + result (report) pages
 ├── static/                 # static assets
 ├── uploads/                # runtime upload folder (git-ignored)
-├── requirements.txt
+├── requirements.txt        # core (validation) dependencies
+├── requirements-upscale.txt # optional AI-upscaling dependencies
 └── LICENSE
 ```
 
@@ -70,6 +72,44 @@ python app.py
 
 Then open <http://127.0.0.1:5000>, drag in a PDF, enter its intended width and
 height in millimetres, and click **Upload & Analyze**.
+
+## AI image upscaling (optional)
+
+Validation only *detects* low-resolution images. The `preflight/upscale.py`
+module can also *fix* them: it finds every raster image whose effective
+resolution is below the target (at the intended print size) and replaces it
+in-place with an AI-upscaled version, writing a new print-ready PDF.
+
+The AI backend runs **Real-ESRGAN** weights via
+[`spandrel`](https://github.com/chaiNNer-org/spandrel) (PyTorch). These are
+heavy and kept separate from the core install:
+
+```bash
+pip install -r requirements-upscale.txt
+```
+
+Then run it from the command line:
+
+```bash
+python -m preflight.upscale input.pdf output.pdf --width 130 --height 180
+```
+
+Options:
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--width` / `--height` | (required) | Intended print size in mm |
+| `--target-ppi` | `300` | Resolution to upscale under-res images to |
+| `--backend` | `auto` | `ai` (Real-ESRGAN), `lanczos` (Pillow), or `auto` |
+
+If the AI dependencies aren't installed, `auto` falls back to high-quality
+**Lanczos** resampling so the command still works (lower quality, no model
+download). The model weights (~64 MB) download automatically on first AI run and
+are cached in `~/.cache/pdf-preflight/`.
+
+**Known limitations:** colour is written as Device RGB/CMYK, so an original ICC
+profile is dropped (CMYK output is a best-effort approximation). Upscaled files
+are larger, since the images now carry real print-resolution pixel data.
 
 ## Notes
 
