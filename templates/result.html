@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Preflight — Results</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="bg-gray-800 text-gray-100 min-h-screen flex flex-col">
+    <header class="flex items-center justify-between w-full p-4 bg-gray-900">
+      <div class="flex flex-col">
+        <h2 class="text-2xl font-semibold mb-2">📊 Analysis Results</h2>
+        <a
+          href="{{ url_for('upload_file') }}"
+          class="inline-block px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors duration-200 w-fit"
+        >
+          ⬆️ Upload Another PDF
+        </a>
+      </div>
+      <div class="text-right">
+        <h1 class="text-xl font-bold">PDF Preflight</h1>
+        <span class="text-sm text-gray-400">Print-readiness checker</span>
+      </div>
+    </header>
+
+    <main class="flex-grow p-4">
+      <div class="flex flex-col md:flex-row gap-4">
+        <!-- Analysis output -->
+        <div class="w-full md:w-2/3 bg-gray-900 p-4 rounded shadow">
+          <h3 class="text-xl font-semibold mb-2">Results</h3>
+          <pre class="whitespace-pre-wrap text-gray-300">{{ output }}</pre>
+        </div>
+
+        <!-- PDF preview -->
+        <div class="w-full md:w-1/3 bg-gray-900 p-4 rounded shadow flex flex-col">
+          <h3 class="text-xl font-semibold mb-2">📄 PDF Preview</h3>
+          <iframe
+            src="{{ url_for('uploaded_file', filename=filename) }}"
+            class="flex-grow w-full rounded bg-white"
+            style="min-height: 600px;"
+          ></iframe>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Preflight — Upload</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="bg-gray-800 text-gray-100 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="flex justify-between items-center w-full p-4 bg-gray-900">
+      <div>
+        <h1 class="text-xl font-bold">PDF Preflight</h1>
+        <span class="text-sm text-gray-400">Print-readiness checker</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+      <div class="bg-gray-900 p-8 rounded shadow w-full max-w-md">
+        <h2 class="text-2xl font-semibold mb-6 text-gray-100">Upload a PDF</h2>
+
+        <form
+          id="uploadForm"
+          method="post"
+          enctype="multipart/form-data"
+          class="space-y-4"
+        >
+          <!-- Drag & drop zone -->
+          <div
+            id="dropzone"
+            class="flex flex-col items-center justify-center border-2 border-dashed border-gray-600 rounded p-6 cursor-pointer transition-colors duration-200 ease-in-out hover:bg-gray-700"
+          >
+            <p id="dropzoneText" class="text-gray-400">
+              Drag &amp; drop your PDF here, or click to select
+            </p>
+            <input
+              id="fileInput"
+              type="file"
+              name="file"
+              accept="application/pdf"
+              class="hidden"
+            />
+          </div>
+
+          <!-- Selected file info -->
+          <div
+            id="fileDetails"
+            class="mt-2 hidden flex items-center justify-between bg-gray-700 rounded p-2"
+          >
+            <p id="fileName" class="text-sm text-gray-200 truncate"></p>
+            <button
+              type="button"
+              id="removeFileBtn"
+              class="text-red-400 hover:text-red-500 text-sm ml-4"
+            >
+              Remove
+            </button>
+          </div>
+
+          <!-- Intended print dimensions -->
+          <div>
+            <label for="width_mm" class="block mb-1 font-semibold text-gray-200">Width (mm)</label>
+            <input
+              type="number"
+              step="any"
+              name="width_mm"
+              id="width_mm"
+              placeholder="Width (mm)"
+              class="w-full border border-gray-700 bg-gray-900 rounded p-2 text-gray-100"
+            />
+          </div>
+
+          <div>
+            <label for="height_mm" class="block mb-1 font-semibold text-gray-200">Height (mm)</label>
+            <input
+              type="number"
+              step="any"
+              name="height_mm"
+              id="height_mm"
+              placeholder="Height (mm)"
+              class="w-full border border-gray-700 bg-gray-900 rounded p-2 text-gray-100"
+            />
+          </div>
+
+          <!-- Submit with spinner -->
+          <button
+            type="submit"
+            id="submitBtn"
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded transition-colors duration-200 flex items-center justify-center gap-2"
+          >
+            <span id="submitBtnText">Upload &amp; Analyze</span>
+            <svg
+              id="submitSpinner"
+              class="hidden animate-spin h-5 w-5 text-white"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+            </svg>
+          </button>
+
+          <!-- Upload progress -->
+          <div id="uploadProgress" class="hidden mt-4">
+            <div class="w-full bg-gray-700 rounded h-2">
+              <div id="progressBar" class="bg-blue-600 h-2 rounded" style="width: 0%"></div>
+            </div>
+            <p id="progressText" class="text-sm mt-2 text-gray-400">Uploading... 0%</p>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const fileDetails = document.getElementById("fileDetails");
+      const fileName = document.getElementById("fileName");
+      const removeFileBtn = document.getElementById("removeFileBtn");
+
+      const uploadForm = document.getElementById("uploadForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const submitSpinner = document.getElementById("submitSpinner");
+      const submitBtnText = document.getElementById("submitBtnText");
+
+      const uploadProgress = document.getElementById("uploadProgress");
+      const progressBar = document.getElementById("progressBar");
+      const progressText = document.getElementById("progressText");
+
+      dropzone.addEventListener("click", () => fileInput.click());
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("bg-gray-700");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("bg-gray-700"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("bg-gray-700");
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          fileInput.files = e.dataTransfer.files;
+          showSelectedFile();
+        }
+      });
+
+      fileInput.addEventListener("change", showSelectedFile);
+
+      function showSelectedFile() {
+        if (fileInput.files.length > 0) {
+          fileName.textContent = fileInput.files[0].name;
+          fileDetails.classList.remove("hidden");
+          dropzone.classList.add("hidden");
+        } else {
+          fileDetails.classList.add("hidden");
+          dropzone.classList.remove("hidden");
+        }
+      }
+
+      removeFileBtn.addEventListener("click", () => {
+        fileInput.value = "";
+        fileDetails.classList.add("hidden");
+        dropzone.classList.remove("hidden");
+      });
+
+      uploadForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!fileInput.files.length) return alert("Please select a PDF file.");
+        if (!document.getElementById("width_mm").value.trim()) return alert("Please enter a width.");
+        if (!document.getElementById("height_mm").value.trim()) return alert("Please enter a height.");
+        startUpload();
+      });
+
+      function startUpload() {
+        const formData = new FormData(uploadForm);
+        disableForm(true);
+        uploadProgress.classList.remove("hidden");
+        updateProgress(0);
+        submitSpinner.classList.remove("hidden");
+        submitBtnText.textContent = "Uploading...";
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/", true);
+        xhr.upload.addEventListener("progress", (e) => {
+          if (e.lengthComputable) updateProgress((e.loaded / e.total) * 100);
+        });
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              document.open();
+              document.write(xhr.responseText);
+              document.close();
+            } else {
+              alert("Upload failed!");
+              submitSpinner.classList.add("hidden");
+              submitBtnText.textContent = "Upload & Analyze";
+              disableForm(false);
+              updateProgress(0);
+              uploadProgress.classList.add("hidden");
+            }
+          }
+        };
+        xhr.send(formData);
+      }
+
+      function updateProgress(percent) {
+        progressBar.style.width = percent + "%";
+        progressText.textContent = `Uploading... ${percent.toFixed(2)}%`;
+      }
+
+      function disableForm(disabled) {
+        fileInput.disabled = disabled;
+        document.getElementById("width_mm").disabled = disabled;
+        document.getElementById("height_mm").disabled = disabled;
+        submitBtn.disabled = disabled;
+        removeFileBtn.disabled = disabled;
+        dropzone.style.pointerEvents = disabled ? "none" : "auto";
+      }
+    </script>
+  </body>
+</html>

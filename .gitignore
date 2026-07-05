@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Uploaded PDFs (runtime only — keep the folder, not its contents)
+uploads/*
+!uploads/.gitkeep
+
+# OS / editor cruft
+.DS_Store
+.idea/
+.vscode/
+
+# Large media (screen recordings, screenshots)
+*.mov
+*.mp4
