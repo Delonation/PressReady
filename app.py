@@ -156,4 +156,9 @@ def download_file(filename):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Port 8000 by default: macOS runs AirPlay Receiver on 5000, which can
+    # intercept requests. Override with HOST / PORT env vars if needed.
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"\n  PDF Preflight running →  http://{host}:{port}\n")
+    app.run(host=host, port=port, debug=True)

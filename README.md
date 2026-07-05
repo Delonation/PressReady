@@ -70,7 +70,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Then open <http://127.0.0.1:5000>, drag in a PDF, and choose an action:
+Then open <http://127.0.0.1:8000>, drag in a PDF, and choose an action:
 
 - **Run Preflight Check** — enter the intended width and height (mm) and get the
   red/orange flag report. From the results page you can then **Upscale this PDF**
@@ -78,6 +78,9 @@ Then open <http://127.0.0.1:5000>, drag in a PDF, and choose an action:
 - **Upscale Images** — upscale the PDF's low-resolution images straight away
   (width/height optional; defaults to the PDF's own size), then download the
   result. Uses the AI backend if installed, otherwise Lanczos.
+
+Change the port with `PORT=5001 python app.py` (default is `8000`, chosen
+because macOS runs AirPlay Receiver on port 5000).
 
 ## AI image upscaling (optional)
 
