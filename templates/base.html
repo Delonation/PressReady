@@ -5,75 +5,76 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}PDF Preflight{% endblock %}</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
-      :root { color-scheme: dark; }
+      :root {
+        --bg: #f7f8fa;
+        --panel: #ffffff;
+        --border: #e6e8ec;
+        --ink: #111418;
+        --muted: #6b7280;
+        --accent: #1f6feb;
+      }
+      html { color-scheme: light; }
       body {
-        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        background: #0b1020;
-        background-image:
-          radial-gradient(45rem 45rem at 15% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
-          radial-gradient(40rem 40rem at 110% 10%, rgba(168, 85, 247, 0.16), transparent 55%),
-          radial-gradient(50rem 50rem at 50% 120%, rgba(56, 189, 248, 0.10), transparent 60%);
-        background-attachment: fixed;
+        font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
       }
-      .glass {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(12px);
-        box-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.5);
-      }
-      .brand-gradient {
-        background: linear-gradient(90deg, #818cf8, #c084fc, #38bdf8);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
       }
       .btn {
         display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-        font-weight: 600; border-radius: 0.75rem; padding: 0.7rem 1.25rem;
-        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        font-weight: 600; font-size: 0.9rem; line-height: 1;
+        border-radius: 8px; padding: 0.7rem 1.1rem; cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        white-space: nowrap;
       }
-      .btn:hover { transform: translateY(-1px); }
-      .btn-primary { background: linear-gradient(90deg, #6366f1, #8b5cf6); color: white;
-        box-shadow: 0 8px 24px -8px rgba(139, 92, 246, 0.7); }
-      .btn-accent { background: linear-gradient(90deg, #0ea5e9, #22d3ee); color: #04283a;
-        box-shadow: 0 8px 24px -8px rgba(34, 211, 238, 0.6); }
-      .btn-ghost { background: rgba(255,255,255,0.06); color: #e5e7eb;
-        border: 1px solid rgba(255,255,255,0.12); }
-      /* Loading overlay */
+      .btn-primary { background: var(--ink); color: #fff; border: 1px solid var(--ink); }
+      .btn-primary:hover { background: #000; }
+      .btn-secondary { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+      .btn-secondary:hover { border-color: #c9ccd2; background: #fbfbfc; }
+      .btn-accent { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+      .btn-accent:hover { background: #185cc9; }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .field {
+        width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+        padding: 0.6rem 0.75rem; color: var(--ink); font-size: 0.95rem;
+      }
+      .field::placeholder { color: #aab0b8; }
+      .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31,111,235,0.12); }
       #overlay {
         position: fixed; inset: 0; z-index: 50; display: none;
         align-items: center; justify-content: center; flex-direction: column; gap: 1rem;
-        background: rgba(6, 9, 20, 0.82); backdrop-filter: blur(6px);
+        background: rgba(17, 20, 24, 0.45); backdrop-filter: blur(2px);
       }
       #overlay.show { display: flex; }
       .spinner {
-        width: 3rem; height: 3rem; border-radius: 9999px;
-        border: 3px solid rgba(255,255,255,0.15); border-top-color: #a78bfa;
-        animation: spin 0.8s linear infinite;
+        width: 2.25rem; height: 2.25rem; border-radius: 9999px;
+        border: 3px solid rgba(255,255,255,0.35); border-top-color: #fff;
+        animation: spin 0.7s linear infinite;
       }
       @keyframes spin { to { transform: rotate(360deg); } }
-      @keyframes fadeup { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-      .fadeup { animation: fadeup 0.4s ease both; }
     </style>
     {% block head %}{% endblock %}
   </head>
-  <body class="min-h-screen text-gray-100 flex flex-col">
-    <header class="w-full">
-      <div class="max-w-6xl mx-auto flex items-center justify-between px-5 py-5">
-        <a href="{{ url_for('index') }}" class="flex items-center gap-3">
-          <span class="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 shadow-lg">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>
+  <body class="min-h-screen flex flex-col">
+    <header class="border-b" style="border-color: var(--border); background: #fff;">
+      <div class="max-w-5xl mx-auto flex items-center justify-between px-5 h-14">
+        <a href="{{ url_for('index') }}" class="flex items-center gap-2.5">
+          <span class="grid place-items-center w-8 h-8 rounded-md" style="background: var(--ink);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>
             </svg>
           </span>
-          <span>
-            <span class="block text-lg font-bold brand-gradient leading-tight">PDF Preflight</span>
-            <span class="block text-xs text-gray-400 leading-tight">Print-readiness &amp; AI upscaling</span>
-          </span>
+          <span class="font-semibold tracking-tight">PDF Preflight</span>
         </a>
-        <a href="https://github.com" class="hidden sm:inline-flex btn btn-ghost text-sm">Docs</a>
+        <span class="text-xs font-medium" style="color: var(--muted);">Print-readiness &amp; image upscaling</span>
       </div>
     </header>
 
@@ -81,17 +82,15 @@
       {% block content %}{% endblock %}
     </main>
 
-    <footer class="w-full">
-      <div class="max-w-6xl mx-auto px-5 py-6 text-center text-xs text-gray-500">
-        PDF Preflight · validates bleed, scale, fonts, resolution &amp; colour · MIT licensed
+    <footer class="border-t mt-auto" style="border-color: var(--border);">
+      <div class="max-w-5xl mx-auto px-5 py-5 text-xs" style="color: var(--muted);">
+        PDF Preflight — validates bleed, scale, fonts, resolution and colour. MIT licensed.
       </div>
     </footer>
 
-    <!-- Loading overlay -->
     <div id="overlay">
       <div class="spinner"></div>
-      <p id="overlayText" class="text-gray-200 font-medium">Working…</p>
-      <p class="text-gray-500 text-sm max-w-xs text-center">This may take a moment for large files or AI upscaling.</p>
+      <p id="overlayText" class="text-white font-medium text-sm">Working…</p>
     </div>
 
     <script>

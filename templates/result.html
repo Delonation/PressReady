@@ -2,106 +2,97 @@
 {% block title %}Preflight Results — PDF Preflight{% endblock %}
 
 {% block content %}
-<section class="max-w-6xl mx-auto px-5 py-6 fadeup">
+<section class="max-w-5xl mx-auto px-5 py-8">
 
-  <!-- Status banner -->
   {% set red_count = red_flags|length %}
   {% set orange_count = orange_flags|length %}
-  <div class="glass rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4
-       {% if red_count %}ring-1 ring-red-500/30{% elif orange_count %}ring-1 ring-amber-500/30{% else %}ring-1 ring-emerald-500/30{% endif %}">
-    <div class="flex items-center gap-4">
-      <div class="text-4xl">
-        {% if red_count %}🚫{% elif orange_count %}⚠️{% else %}✅{% endif %}
-      </div>
+  {% if red_count %}{% set tone = '#dc2626' %}{% elif orange_count %}{% set tone = '#d97706' %}{% else %}{% set tone = '#059669' %}{% endif %}
+
+  <!-- Status bar -->
+  <div class="panel p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5">
+      <span class="w-2.5 h-2.5 rounded-full mt-0.5" style="background: {{ tone }};"></span>
       <div>
-        <h1 class="text-2xl font-bold">
-          {% if red_count %}Not print-ready
-          {% elif orange_count %}Ready, with recommendations
-          {% else %}Print-ready{% endif %}
+        <h1 class="text-lg font-semibold">
+          {% if red_count %}Not print-ready{% elif orange_count %}Ready — with recommendations{% else %}Print-ready{% endif %}
         </h1>
-        <p class="text-gray-400 text-sm mt-0.5">
-          {{ red_count }} red flag{{ '' if red_count == 1 else 's' }} ·
-          {{ orange_count }} orange flag{{ '' if orange_count == 1 else 's' }} · {{ filename }}
+        <p class="text-xs mt-0.5" style="color: var(--muted);">
+          {{ red_count }} issue{{ '' if red_count == 1 else 's' }} ·
+          {{ orange_count }} recommendation{{ '' if orange_count == 1 else 's' }} · {{ filename }}
         </p>
       </div>
     </div>
     <div class="flex flex-wrap gap-2">
-      <!-- Upscale the same file -->
       <form method="post" action="{{ url_for('upscale') }}" onsubmit="showOverlay('Upscaling images…')">
         <input type="hidden" name="source" value="{{ filename }}" />
         <input type="hidden" name="width_mm" value="{{ width }}" />
         <input type="hidden" name="height_mm" value="{{ height }}" />
-        <button type="submit" class="btn btn-accent text-sm">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/><path d="M12 12 3 21"/><path d="m14 10 7-7"/><circle cx="12" cy="12" r="1"/></svg>
-          Upscale this PDF
-        </button>
+        <button type="submit" class="btn btn-primary">Upscale this PDF</button>
       </form>
-      <a href="{{ url_for('index') }}" class="btn btn-ghost text-sm">New file</a>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">New file</a>
     </div>
   </div>
 
   <!-- Summary facts -->
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+  <div class="panel mt-4 divide-y sm:divide-y-0 sm:grid sm:grid-cols-4" style="--tw-divide-opacity:1;">
     {% set facts = [
       ('Pages', summary.pages),
-      ('Trim size (mm)', summary.trim_size_mm),
-      ('Media size (mm)', summary.media_size_mm),
-      ('Intended size (mm)', summary.object_size_mm),
+      ('Trim size', summary.trim_size_mm ~ ' mm'),
+      ('Media size', summary.media_size_mm ~ ' mm'),
+      ('Intended size', summary.object_size_mm ~ ' mm'),
       ('Bleed', 'Yes' if summary.has_bleed else 'No'),
       ('Scale', summary.scale),
       ('Colour', summary.colors),
       ('Resolution', 'Low' if summary.low_resolution else 'OK'),
     ] %}
     {% for label, value in facts %}
-    <div class="glass rounded-xl px-4 py-3">
-      <div class="text-xs text-gray-500">{{ label }}</div>
-      <div class="text-sm font-semibold text-gray-100 mt-0.5 truncate" title="{{ value }}">{{ value }}</div>
+    <div class="px-4 py-3 border-b sm:border-b-0 sm:border-r" style="border-color: var(--border);">
+      <div class="text-xs" style="color: var(--muted);">{{ label }}</div>
+      <div class="text-sm font-semibold mt-0.5 truncate" title="{{ value }}">{{ value }}</div>
     </div>
     {% endfor %}
   </div>
 
-  <div class="grid lg:grid-cols-2 gap-5 mt-5">
-    <!-- Flags -->
-    <div class="space-y-3">
-      {% if red_flags %}
-        <h2 class="text-sm font-semibold text-red-300 uppercase tracking-wide">Red flags — fix before printing</h2>
+  <div class="grid lg:grid-cols-2 gap-5 mt-5 items-start">
+    <!-- Findings -->
+    <div>
+      {% if red_flags or orange_flags %}
+      <div class="panel overflow-hidden">
+        {% if red_flags %}
+        <div class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wide border-b" style="color:#b91c1c; border-color: var(--border); background:#fef2f2;">Must fix before printing</div>
         {% for msg in red_flags %}
-        <div class="glass rounded-xl p-4 flex gap-3 border-l-4 border-l-red-500">
-          <span class="text-red-400 mt-0.5">🔴</span>
-          <p class="text-sm text-gray-200">{{ msg }}</p>
+        <div class="flex gap-3 px-4 py-3.5 {% if not loop.last or orange_flags %}border-b{% endif %}" style="border-color: var(--border);">
+          <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:#dc2626;"></span>
+          <p class="text-sm">{{ msg }}</p>
         </div>
         {% endfor %}
-      {% endif %}
-
-      {% if orange_flags %}
-        <h2 class="text-sm font-semibold text-amber-300 uppercase tracking-wide {% if red_flags %}mt-5{% endif %}">Orange flags — recommended</h2>
+        {% endif %}
+        {% if orange_flags %}
+        <div class="px-4 py-2.5 text-xs font-semibold uppercase tracking-wide border-b" style="color:#b45309; border-color: var(--border); background:#fffbeb;">Recommended</div>
         {% for msg in orange_flags %}
-        <div class="glass rounded-xl p-4 flex gap-3 border-l-4 border-l-amber-500">
-          <span class="text-amber-400 mt-0.5">🟠</span>
-          <p class="text-sm text-gray-200">{{ msg }}</p>
+        <div class="flex gap-3 px-4 py-3.5 {% if not loop.last %}border-b{% endif %}" style="border-color: var(--border);">
+          <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:#d97706;"></span>
+          <p class="text-sm">{{ msg }}</p>
         </div>
         {% endfor %}
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="panel p-6 text-center">
+        <p class="text-sm font-medium">No issues detected — this PDF looks print-ready.</p>
+      </div>
       {% endif %}
 
-      {% if not red_flags and not orange_flags %}
-        <div class="glass rounded-xl p-6 text-center">
-          <div class="text-3xl">🎉</div>
-          <p class="text-gray-200 mt-2 font-medium">No issues detected. This PDF looks print-ready.</p>
-        </div>
-      {% endif %}
-
-      <!-- Detailed text report -->
-      <details class="glass rounded-xl p-4 mt-3">
-        <summary class="cursor-pointer text-sm font-medium text-gray-300 select-none">Detailed technical report</summary>
-        <pre class="whitespace-pre-wrap text-xs text-gray-400 mt-3 max-h-96 overflow-auto">{{ report_text }}</pre>
+      <details class="panel mt-4">
+        <summary class="cursor-pointer text-sm font-medium px-4 py-3 select-none">Detailed technical report</summary>
+        <pre class="whitespace-pre-wrap text-xs px-4 pb-4 max-h-96 overflow-auto" style="color: var(--muted);">{{ report_text }}</pre>
       </details>
     </div>
 
     <!-- Preview -->
-    <div class="glass rounded-xl p-4 flex flex-col">
-      <h2 class="text-sm font-semibold text-gray-300 mb-3">Preview</h2>
+    <div class="panel p-3">
       <iframe src="{{ url_for('uploaded_file', filename=filename) }}"
-              class="flex-grow w-full rounded-lg bg-white" style="min-height: 520px;"></iframe>
+              class="w-full rounded-md" style="min-height: 560px; background:#fff; border:1px solid var(--border);"></iframe>
     </div>
   </div>
 </section>
