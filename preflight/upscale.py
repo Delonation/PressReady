@@ -33,7 +33,7 @@ MODEL_URL = (
 )
 MODEL_SCALE = 4
 DEFAULT_TARGET_PPI = 300
-CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cache", "pdf-preflight")
+CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cache", "pressready")
 
 # Tile size (px) for AI inference so large images don't exhaust memory.
 _TILE = 256

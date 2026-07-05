@@ -1,4 +1,4 @@
-# PDF Preflight
+# PressReady
 
 A web tool that checks whether a print-ready PDF is actually production-ready.
 Upload a PDF and the intended real-world size, and it returns a **red / orange
@@ -30,16 +30,17 @@ resolution summary.
 ## Project layout
 
 ```
-pdf-preflight/
+pressready/
 ├── app.py                  # Flask web app (routes + upload handling)
 ├── preflight/              # Analysis engine (no Flask dependency)
-│   ├── __init__.py         # exposes run_full_analysis()
+│   ├── __init__.py         # exposes run_analysis() / run_full_analysis()
 │   ├── analysis.py         # low-level PDF inspection helpers
 │   ├── report.py           # combines checks into the flag report
 │   └── upscale.py          # AI image super-resolution (optional deps)
 ├── templates/              # index (upload) + result (report) pages
 ├── static/                 # static assets
 ├── uploads/                # runtime upload folder (git-ignored)
+├── pyproject.toml          # package metadata
 ├── requirements.txt        # core (validation) dependencies
 ├── requirements-upscale.txt # optional AI-upscaling dependencies
 └── LICENSE
@@ -114,7 +115,7 @@ Options:
 If the AI dependencies aren't installed, `auto` falls back to high-quality
 **Lanczos** resampling so the command still works (lower quality, no model
 download). The model weights (~64 MB) download automatically on first AI run and
-are cached in `~/.cache/pdf-preflight/`.
+are cached in `~/.cache/pressready/`.
 
 **Known limitations:** colour is written as Device RGB/CMYK, so an original ICC
 profile is dropped (CMYK output is a best-effort approximation). Upscaled files
@@ -124,10 +125,14 @@ are larger, since the images now carry real print-resolution pixel data.
 
 - Uploaded files are stored in `uploads/` and cleared on each new upload; the
   folder is git-ignored.
-- The upload size is capped at 50 MB (`MAX_CONTENT_LENGTH` in `app.py`).
+- The upload size is capped at 100 MB (`MAX_CONTENT_LENGTH` in `app.py`).
 - Tailwind is loaded from a CDN, so the UI needs an internet connection the
   first time it renders.
 
+## Author
+
+Hammad Abid Hussain — GitHub [@Delonation](https://github.com/Delonation)
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT © 2025 Hammad Abid Hussain — see [LICENSE](LICENSE).
