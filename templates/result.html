@@ -23,11 +23,11 @@
       </div>
     </div>
     <div class="flex flex-wrap gap-2">
-      <form method="post" action="{{ url_for('upscale') }}" onsubmit="showOverlay('Upscaling images…')">
+      <form method="post" action="{{ url_for('upscale') }}" onsubmit="showOverlay('Enhancing images in your PDF…')">
         <input type="hidden" name="source" value="{{ filename }}" />
         <input type="hidden" name="width_mm" value="{{ width }}" />
         <input type="hidden" name="height_mm" value="{{ height }}" />
-        <button type="submit" class="btn btn-primary">Upscale this PDF</button>
+        <button type="submit" class="btn btn-primary">Enhance images in this PDF</button>
       </form>
       <a href="{{ url_for('index') }}" class="btn btn-secondary">New file</a>
     </div>

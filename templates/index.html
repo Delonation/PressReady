@@ -6,7 +6,7 @@
   <h1 class="text-3xl font-bold tracking-tight">Check your print PDF</h1>
   <p class="mt-2 text-[15px]" style="color: var(--muted);">
     Validate bleed, scale, font embedding, image resolution and colour before you send a file to print —
-    and upscale low-resolution images when needed.
+    and enhance low-resolution images when needed.
   </p>
 </section>
 
@@ -45,7 +45,7 @@
       </div>
     </div>
     <p class="text-xs mt-2" style="color: var(--muted);">
-      Intended real-world print size. Required for a preflight check; optional for upscaling.
+      Intended real-world print size. Required for a preflight check; optional when enhancing images.
     </p>
 
     <!-- Actions -->
@@ -54,12 +54,12 @@
         Run preflight check
       </button>
       <button type="submit" id="upscaleBtn" formaction="{{ url_for('upscale') }}" class="btn btn-secondary flex-1">
-        Upscale images
+        Enhance images in PDF
       </button>
     </div>
 
     <p class="text-xs mt-4" style="color: var(--muted);">
-      {% if ai_available %}Image upscaling: Real-ESRGAN (AI) available.{% else %}Image upscaling: Lanczos (install the AI extras for Real-ESRGAN).{% endif %}
+      {% if ai_available %}Image enhancement: Real-ESRGAN (AI) available.{% else %}Image enhancement: Lanczos (install the AI extras for Real-ESRGAN).{% endif %}
     </p>
   </form>
 
@@ -125,7 +125,7 @@
   });
   document.getElementById("upscaleBtn").addEventListener("click", (e) => {
     if (!hasFile()) { e.preventDefault(); return; }
-    showOverlay("Upscaling images…");
+    showOverlay("Enhancing images in your PDF…");
   });
 </script>
 {% endblock %}

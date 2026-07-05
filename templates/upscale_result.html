@@ -7,19 +7,19 @@
   <div class="panel p-6">
     <div class="flex items-center gap-3">
       <span class="w-2.5 h-2.5 rounded-full" style="background:#059669;"></span>
-      <h1 class="text-lg font-semibold">Upscaling complete</h1>
+      <h1 class="text-lg font-semibold">Images updated</h1>
     </div>
     <p class="text-sm mt-2" style="color: var(--muted);">
       {% if result.images_upscaled %}
-        Upscaled {{ result.images_upscaled }} image{{ '' if result.images_upscaled == 1 else 's' }}
+        Enhanced {{ result.images_upscaled }} image{{ '' if result.images_upscaled == 1 else 's' }} in the PDF
         using {{ 'Real-ESRGAN (AI)' if result.backend == 'ai' else 'Lanczos resampling' }}.
       {% else %}
-        No images needed upscaling — everything was already at an adequate resolution.
+        No images needed enhancing — everything was already at an adequate resolution.
       {% endif %}
     </p>
 
     <div class="flex flex-wrap gap-2.5 mt-5">
-      <a href="{{ url_for('download_file', filename=output) }}" class="btn btn-primary">Download upscaled PDF</a>
+      <a href="{{ url_for('download_file', filename=output) }}" class="btn btn-primary">Download updated PDF</a>
       {% if width and height %}
       <form method="post" action="{{ url_for('check') }}" onsubmit="showOverlay('Analysing upscaled PDF…')">
         <input type="hidden" name="source" value="{{ output }}" />
