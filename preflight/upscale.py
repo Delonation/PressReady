@@ -226,13 +226,17 @@ def _effective_ppi(img_px, disp_pts, print_scale):
     return img_px / disp_inches
 
 
-def upscale_pdf(in_path, out_path, user_w_mm, user_h_mm,
+def upscale_pdf(in_path, out_path, user_w_mm=None, user_h_mm=None,
                 target_ppi=DEFAULT_TARGET_PPI, threshold_ppi=None, backend="auto"):
     """Upscale every under-resolution image in ``in_path`` and save ``out_path``.
 
     Images whose effective PPI (at the intended print size) is below
     ``threshold_ppi`` (default: ``target_ppi``) are enlarged so they reach
     ``target_ppi``. Returns a summary dict with a per-image log.
+
+    ``user_w_mm`` / ``user_h_mm`` are the intended real-world print size. Leave
+    them as ``None`` to treat the PDF at its own size (scale 1:1) — i.e. bring
+    every image up to ``target_ppi`` at the page's current physical dimensions.
     """
     from PIL import Image
 
@@ -250,8 +254,8 @@ def upscale_pdf(in_path, out_path, user_w_mm, user_h_mm,
             rect = page.rect
             pdf_w_mm = rect.width / POINTS_PER_INCH * MM_PER_INCH
             pdf_h_mm = rect.height / POINTS_PER_INCH * MM_PER_INCH
-            scale_x = user_w_mm / pdf_w_mm if pdf_w_mm else 1.0
-            scale_y = user_h_mm / pdf_h_mm if pdf_h_mm else 1.0
+            scale_x = (user_w_mm / pdf_w_mm) if (user_w_mm and pdf_w_mm) else 1.0
+            scale_y = (user_h_mm / pdf_h_mm) if (user_h_mm and pdf_h_mm) else 1.0
 
             for img in page.get_images(full=True):
                 xref = img[0]
@@ -310,10 +314,10 @@ def main(argv=None):
     )
     parser.add_argument("input", help="Input PDF path")
     parser.add_argument("output", help="Output PDF path")
-    parser.add_argument("--width", type=float, required=True,
-                        help="Intended print width in mm")
-    parser.add_argument("--height", type=float, required=True,
-                        help="Intended print height in mm")
+    parser.add_argument("--width", type=float, default=None,
+                        help="Intended print width in mm (omit to use the PDF's own size)")
+    parser.add_argument("--height", type=float, default=None,
+                        help="Intended print height in mm (omit to use the PDF's own size)")
     parser.add_argument("--target-ppi", type=int, default=DEFAULT_TARGET_PPI,
                         help=f"Target resolution (default {DEFAULT_TARGET_PPI})")
     parser.add_argument("--backend", choices=["auto", "ai", "lanczos"], default="auto",

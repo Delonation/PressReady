@@ -1,47 +1,108 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PDF Preflight — Results</title>
-    <!-- Tailwind CSS via CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  </head>
-  <body class="bg-gray-800 text-gray-100 min-h-screen flex flex-col">
-    <header class="flex items-center justify-between w-full p-4 bg-gray-900">
-      <div class="flex flex-col">
-        <h2 class="text-2xl font-semibold mb-2">📊 Analysis Results</h2>
-        <a
-          href="{{ url_for('upload_file') }}"
-          class="inline-block px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors duration-200 w-fit"
-        >
-          ⬆️ Upload Another PDF
-        </a>
-      </div>
-      <div class="text-right">
-        <h1 class="text-xl font-bold">PDF Preflight</h1>
-        <span class="text-sm text-gray-400">Print-readiness checker</span>
-      </div>
-    </header>
+{% extends "base.html" %}
+{% block title %}Preflight Results — PDF Preflight{% endblock %}
 
-    <main class="flex-grow p-4">
-      <div class="flex flex-col md:flex-row gap-4">
-        <!-- Analysis output -->
-        <div class="w-full md:w-2/3 bg-gray-900 p-4 rounded shadow">
-          <h3 class="text-xl font-semibold mb-2">Results</h3>
-          <pre class="whitespace-pre-wrap text-gray-300">{{ output }}</pre>
-        </div>
+{% block content %}
+<section class="max-w-6xl mx-auto px-5 py-6 fadeup">
 
-        <!-- PDF preview -->
-        <div class="w-full md:w-1/3 bg-gray-900 p-4 rounded shadow flex flex-col">
-          <h3 class="text-xl font-semibold mb-2">📄 PDF Preview</h3>
-          <iframe
-            src="{{ url_for('uploaded_file', filename=filename) }}"
-            class="flex-grow w-full rounded bg-white"
-            style="min-height: 600px;"
-          ></iframe>
-        </div>
+  <!-- Status banner -->
+  {% set red_count = red_flags|length %}
+  {% set orange_count = orange_flags|length %}
+  <div class="glass rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4
+       {% if red_count %}ring-1 ring-red-500/30{% elif orange_count %}ring-1 ring-amber-500/30{% else %}ring-1 ring-emerald-500/30{% endif %}">
+    <div class="flex items-center gap-4">
+      <div class="text-4xl">
+        {% if red_count %}🚫{% elif orange_count %}⚠️{% else %}✅{% endif %}
       </div>
-    </main>
-  </body>
-</html>
+      <div>
+        <h1 class="text-2xl font-bold">
+          {% if red_count %}Not print-ready
+          {% elif orange_count %}Ready, with recommendations
+          {% else %}Print-ready{% endif %}
+        </h1>
+        <p class="text-gray-400 text-sm mt-0.5">
+          {{ red_count }} red flag{{ '' if red_count == 1 else 's' }} ·
+          {{ orange_count }} orange flag{{ '' if orange_count == 1 else 's' }} · {{ filename }}
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <!-- Upscale the same file -->
+      <form method="post" action="{{ url_for('upscale') }}" onsubmit="showOverlay('Upscaling images…')">
+        <input type="hidden" name="source" value="{{ filename }}" />
+        <input type="hidden" name="width_mm" value="{{ width }}" />
+        <input type="hidden" name="height_mm" value="{{ height }}" />
+        <button type="submit" class="btn btn-accent text-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/><path d="M12 12 3 21"/><path d="m14 10 7-7"/><circle cx="12" cy="12" r="1"/></svg>
+          Upscale this PDF
+        </button>
+      </form>
+      <a href="{{ url_for('index') }}" class="btn btn-ghost text-sm">New file</a>
+    </div>
+  </div>
+
+  <!-- Summary facts -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+    {% set facts = [
+      ('Pages', summary.pages),
+      ('Trim size (mm)', summary.trim_size_mm),
+      ('Media size (mm)', summary.media_size_mm),
+      ('Intended size (mm)', summary.object_size_mm),
+      ('Bleed', 'Yes' if summary.has_bleed else 'No'),
+      ('Scale', summary.scale),
+      ('Colour', summary.colors),
+      ('Resolution', 'Low' if summary.low_resolution else 'OK'),
+    ] %}
+    {% for label, value in facts %}
+    <div class="glass rounded-xl px-4 py-3">
+      <div class="text-xs text-gray-500">{{ label }}</div>
+      <div class="text-sm font-semibold text-gray-100 mt-0.5 truncate" title="{{ value }}">{{ value }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid lg:grid-cols-2 gap-5 mt-5">
+    <!-- Flags -->
+    <div class="space-y-3">
+      {% if red_flags %}
+        <h2 class="text-sm font-semibold text-red-300 uppercase tracking-wide">Red flags — fix before printing</h2>
+        {% for msg in red_flags %}
+        <div class="glass rounded-xl p-4 flex gap-3 border-l-4 border-l-red-500">
+          <span class="text-red-400 mt-0.5">🔴</span>
+          <p class="text-sm text-gray-200">{{ msg }}</p>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if orange_flags %}
+        <h2 class="text-sm font-semibold text-amber-300 uppercase tracking-wide {% if red_flags %}mt-5{% endif %}">Orange flags — recommended</h2>
+        {% for msg in orange_flags %}
+        <div class="glass rounded-xl p-4 flex gap-3 border-l-4 border-l-amber-500">
+          <span class="text-amber-400 mt-0.5">🟠</span>
+          <p class="text-sm text-gray-200">{{ msg }}</p>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if not red_flags and not orange_flags %}
+        <div class="glass rounded-xl p-6 text-center">
+          <div class="text-3xl">🎉</div>
+          <p class="text-gray-200 mt-2 font-medium">No issues detected. This PDF looks print-ready.</p>
+        </div>
+      {% endif %}
+
+      <!-- Detailed text report -->
+      <details class="glass rounded-xl p-4 mt-3">
+        <summary class="cursor-pointer text-sm font-medium text-gray-300 select-none">Detailed technical report</summary>
+        <pre class="whitespace-pre-wrap text-xs text-gray-400 mt-3 max-h-96 overflow-auto">{{ report_text }}</pre>
+      </details>
+    </div>
+
+    <!-- Preview -->
+    <div class="glass rounded-xl p-4 flex flex-col">
+      <h2 class="text-sm font-semibold text-gray-300 mb-3">Preview</h2>
+      <iframe src="{{ url_for('uploaded_file', filename=filename) }}"
+              class="flex-grow w-full rounded-lg bg-white" style="min-height: 520px;"></iframe>
+    </div>
+  </div>
+</section>
+{% endblock %}

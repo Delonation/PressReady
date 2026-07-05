@@ -70,8 +70,14 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Then open <http://127.0.0.1:5000>, drag in a PDF, enter its intended width and
-height in millimetres, and click **Upload & Analyze**.
+Then open <http://127.0.0.1:5000>, drag in a PDF, and choose an action:
+
+- **Run Preflight Check** — enter the intended width and height (mm) and get the
+  red/orange flag report. From the results page you can then **Upscale this PDF**
+  in one click.
+- **Upscale Images** — upscale the PDF's low-resolution images straight away
+  (width/height optional; defaults to the PDF's own size), then download the
+  result. Uses the AI backend if installed, otherwise Lanczos.
 
 ## AI image upscaling (optional)
 

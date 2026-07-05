@@ -1,8 +1,8 @@
-"""Combine the low-level checks into a human-readable preflight report.
+"""Combine the low-level checks into a preflight report.
 
-``run_full_analysis`` opens a PDF, runs every check in :mod:`preflight.analysis`,
-raises red flags (must fix before printing) and orange flags (recommended), and
-returns the whole thing as a formatted text report.
+``run_analysis`` returns structured results (red/orange flag lists, a summary of
+key facts, and the full text report). ``run_full_analysis`` is a thin wrapper
+that returns just the text report, kept for backwards compatibility and CLI use.
 """
 
 import io
@@ -23,15 +23,16 @@ from .analysis import (
 )
 
 
-def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
-    """Run the full preflight and return the report as a string.
+def run_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
+    """Run the full preflight and return a structured result dict.
+
+    Keys: ``red_flags`` / ``orange_flags`` (lists of plain messages),
+    ``summary`` (dict of headline facts), and ``text`` (the full text report).
 
     ``user_w_mm`` / ``user_h_mm`` are the intended real-world print dimensions,
     used to derive the scale ratio and effective image resolution.
     """
-    output = io.StringIO()
-
-    # --- Geometry: read boxes and bleed from every page ---
+    # --- Geometry: read boxes and bleed from every page (last page wins) ---
     with pikepdf.Pdf.open(pdf_path) as pdf:
         for page in pdf.pages:
             media_box_pts = page.MediaBox
@@ -65,32 +66,31 @@ def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
     ppi_report = generate_image_ppi_report_with_user_scale(pdf_path, user_w_mm, user_h_mm)
     cutcontour_pages = detect_cutcontour(pdf_path)
 
-    # --- Flag detection ---
+    # --- Flag detection (plain messages; icons are added by callers) ---
     red_flags = []
     orange_flags = []
 
-    # Red flags: must be fixed before printing.
     if not has_bleed:
         red_flags.append(
-            "🔴 Bleed is not included (although at least one object touches the edge of the page)"
+            "Bleed is not included (although at least one object touches the edge of the page)"
         )
     if ratio_str == "Mismatch":
         red_flags.append(
-            "🔴 Cropping has been applied incorrectly - the ratio does not match the "
+            "Cropping has been applied incorrectly — the ratio does not match the "
             "expected real-world scaling"
         )
     expected_ratio = user_w_mm / user_h_mm
     pdf_ratio = trim_w / trim_h
     if abs(expected_ratio - pdf_ratio) > 0.05:
         red_flags.append(
-            "🔴 The wrong aspect ratio was created – final size cannot be scaled properly"
+            "The wrong aspect ratio was created — final size cannot be scaled properly"
         )
     fonts_not_embedded = [
         f for f, v in fonts_analysis["pikepdf_resources"].items() if not v["embedded"]
     ]
     if fonts_not_embedded:
         red_flags.append(
-            "🔴 Fonts were used but not embedded — this may cause substitution during printing"
+            "Fonts were used but not embedded — this may cause substitution during printing"
         )
 
     low_ppi = False
@@ -106,22 +106,62 @@ def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
                     continue
     if low_ppi:
         red_flags.append(
-            f"🔴 At least one image is below {PPI_THRESHOLD} PPI (too low resolution for print)"
+            f"At least one image is below {PPI_THRESHOLD} PPI (too low resolution for print)"
         )
 
-    # Orange flags: recommended fixes.
     if "RGB" in final_report["colors_detected"]:
-        orange_flags.append("🟠 The color space contains RGB instead of CMYK")
+        orange_flags.append("The colour space contains RGB instead of CMYK")
     if cutcontour_pages:
         orange_flags.append(
-            "🟠 PDF contains a fifth color channel (e.g., CutContour for cutting path)"
+            "PDF contains a fifth colour channel (e.g. CutContour for a cutting path)"
         )
     if fonts_analysis["pdfminer_fonts"]:
         orange_flags.append(
-            "🟠 PDF contains fonts (we recommend converting all fonts to curves before printing)"
+            "PDF contains live fonts (converting all fonts to curves before printing is recommended)"
         )
 
-    # --- Summary report ---
+    summary = {
+        "pages": final_report["pages"],
+        "trim_size_mm": f"{round(trim_w, 2)} × {round(trim_h, 2)}",
+        "media_size_mm": f"{round(bleed_w, 2)} × {round(bleed_h, 2)}",
+        "object_size_mm": f"{user_w_mm} × {user_h_mm}",
+        "has_bleed": has_bleed,
+        "scale": ratio_str,
+        "colors": final_report["colors_detected"],
+        "low_resolution": low_ppi,
+        "has_cutcontour": bool(cutcontour_pages),
+    }
+
+    text = _build_text_report(
+        pdf_path, user_w_mm, user_h_mm, red_flags, orange_flags,
+        media_box_round, trim_box_round, bleed_box_round,
+        media_w, media_h, trim_w, trim_h, bleed_w, bleed_h,
+        left_bleed, bottom_bleed, right_bleed, top_bleed, has_bleed, ratio_str,
+        fonts_analysis, final_report, ppi_report, cutcontour_pages,
+    )
+
+    return {
+        "red_flags": red_flags,
+        "orange_flags": orange_flags,
+        "summary": summary,
+        "text": text,
+    }
+
+
+def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
+    """Backwards-compatible wrapper: return only the text report."""
+    return run_analysis(pdf_path, user_w_mm, user_h_mm)["text"]
+
+
+def _build_text_report(pdf_path, user_w_mm, user_h_mm, red_flags, orange_flags,
+                       media_box_round, trim_box_round, bleed_box_round,
+                       media_w, media_h, trim_w, trim_h, bleed_w, bleed_h,
+                       left_bleed, bottom_bleed, right_bleed, top_bleed,
+                       has_bleed, ratio_str, fonts_analysis, final_report,
+                       ppi_report, cutcontour_pages):
+    """Render the detailed plain-text report (unchanged format)."""
+    output = io.StringIO()
+
     output.write("\n\n==============================\n")
     output.write("📋 CLIENT VALIDATION REPORT\n")
     output.write("==============================\n")
@@ -129,18 +169,17 @@ def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
     if red_flags:
         output.write("\n🚨 RED FLAGS:\n")
         for red in red_flags:
-            output.write(f"{red}\n")
+            output.write(f"🔴 {red}\n")
     else:
         output.write("\n✅ No RED flags detected.\n")
 
     if orange_flags:
         output.write("\n⚠️ ORANGE FLAGS:\n")
         for orange in orange_flags:
-            output.write(f"{orange}\n")
+            output.write(f"🟠 {orange}\n")
     else:
         output.write("\n✅ No ORANGE flags detected.\n")
 
-    # --- Detailed per-page geometry ---
     output.write("\n\n\n\n==============================\n")
     output.write("📋 Detailed PDF REPORT\n")
     output.write("==============================\n\n\n")
@@ -181,7 +220,6 @@ def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
             else:
                 output.write(f"Scale : {ratio_str} \n")
 
-    # --- Fonts ---
     for fn, info in fonts_analysis["pdfminer_fonts"].items():
         output.write("\n=== (Text-based) FONTS ===\n")
         for size_in_pts in info["sizes"]:
@@ -199,13 +237,11 @@ def run_full_analysis(pdf_path, user_w_mm=130, user_h_mm=180):
             f"Embedded: {v['embedded']}, Subtype: {v['subtype']}\n"
         )
 
-    # --- Document metadata ---
     output.write("\n\n==============================\n")
     output.write("📊 PDF REPORT\n")
     for k, v in final_report.items():
         output.write(f"  • {k.replace('_', ' ').title()}: {v}\n")
 
-    # --- Image resolution ---
     output.write("\n\n==============================\n")
     output.write("🖥️ IMAGE RESOLUTION REPORT\n")
     output.write(ppi_report)
