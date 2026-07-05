@@ -38,7 +38,6 @@ pdf-preflight/
 │   └── report.py           # combines checks into the flag report
 ├── templates/              # index (upload) + result (report) pages
 ├── static/                 # static assets
-├── samples/                # example PDFs to try
 ├── uploads/                # runtime upload folder (git-ignored)
 ├── requirements.txt
 └── LICENSE
@@ -50,8 +49,7 @@ used from a script or notebook:
 ```python
 from preflight import run_full_analysis
 
-print(run_full_analysis("samples/error_no-bleed_low-res_cmyk.pdf",
-                        user_w_mm=130, user_h_mm=180))
+print(run_full_analysis("path/to/your.pdf", user_w_mm=130, user_h_mm=180))
 ```
 
 ## Getting started
@@ -72,12 +70,6 @@ python app.py
 
 Then open <http://127.0.0.1:5000>, drag in a PDF, enter its intended width and
 height in millimetres, and click **Upload & Analyze**.
-
-### Try the samples
-
-- `samples/error_no-bleed_low-res_cmyk.pdf` — should raise red flags (no bleed,
-  low resolution).
-- `samples/ok_bleed_cmyk_high-res.pdf` — a cleaner file for comparison.
 
 ## Notes
 
